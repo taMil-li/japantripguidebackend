@@ -49,6 +49,53 @@ app.get("/get-expenses", async (req, res) => {
 });
 
 
+app.post("/update-prices", async (req, res) => {
+  try {
+    await initMongo();
+
+    const payload = req.body;
+    if (!payload || typeof payload !== "object") {
+      return res.status(400).json({ success: false, error: "Invalid payload" });
+    }
+
+    // Never accept _id updates from client — remove if present
+    if (Object.prototype.hasOwnProperty.call(payload, '_id')) {
+      delete payload._id;
+    }
+
+    // Allowed top-level keys (based on the single document structure you shared)
+    const allowed = [
+      "hotelPrice",
+      "restaurant",
+      "transport",
+      "attractions",
+      "miscellaneous",
+      "flights",
+      "visa",
+      "simOrPocketWifi",
+      "travelInsurance",
+    ];
+
+    const incomingKeys = Object.keys(payload);
+    const extra = incomingKeys.filter((k) => !allowed.includes(k));
+    if (extra.length) {
+      return res.status(400).json({ success: false, error: "Payload contains disallowed keys", keys: extra });
+    }
+
+    const result = await pricesCollection.updateOne({}, { $set: payload });
+
+    if (result.matchedCount === 0) {
+      return res.status(404).json({ success: false, error: "No prices document found to update" });
+    }
+
+    return res.json({ success: true, matched: result.matchedCount, modified: result.modifiedCount });
+  } catch (error) {
+    console.error("Error updating prices:", error);
+    return res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+
 app.listen(port, () => {
   console.log("Server running on port " + port);
   console.log("MongoDB URI configured:", process.env.MONGODB_URI ? "✓ Yes" : "✗ No");
