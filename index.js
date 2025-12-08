@@ -140,6 +140,10 @@ app.post("/update-vietnam-prices", async (req, res) => {
       "restaurant",
       "transport",
       "attractions",
+      "miscellaneous",
+      'flights',
+      "visaInsurance",
+      "totalGround"
     ];
 
     const incomingKeys = Object.keys(payload);
